@@ -4,6 +4,10 @@ use crate::error::{Result, ScnetOcrError};
 use crate::types::{OcrResponse, OcrType};
 use reqwest::multipart;
 use std::path::Path;
+use std::time::Duration;
+
+/// Default request timeout in seconds.
+const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
 const API_ENDPOINT: &str = "https://api.scnet.cn/api/llm/v1/ocr/recognize";
 
@@ -30,6 +34,8 @@ pub struct OcrClient {
     api_key: String,
     /// Shared HTTP client.
     http: reqwest::Client,
+    /// Per-request timeout applied to the HTTP call.
+    timeout: Duration,
 }
 
 impl OcrClient {
@@ -43,6 +49,16 @@ impl OcrClient {
         Self {
             api_key: api_key.into(),
             http: reqwest::Client::new(),
+            timeout: DEFAULT_TIMEOUT,
+        }
+    }
+
+    /// Creates a new OCR client with a custom request timeout.
+    pub fn with_timeout(api_key: impl Into<String>, timeout: Duration) -> Self {
+        Self {
+            api_key: api_key.into(),
+            http: reqwest::Client::new(),
+            timeout,
         }
     }
 
@@ -53,6 +69,7 @@ impl OcrClient {
         Self {
             api_key: api_key.into(),
             http,
+            timeout: DEFAULT_TIMEOUT,
         }
     }
 
@@ -126,6 +143,7 @@ impl OcrClient {
             .post(API_ENDPOINT)
             .bearer_auth(&self.api_key)
             .multipart(form)
+            .timeout(self.timeout)
             .send()
             .await?;
 
